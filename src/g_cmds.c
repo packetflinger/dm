@@ -422,6 +422,7 @@ static void Cmd_Inven_f(edict_t *ent)
 
     cl->showscores = false;
     cl->showhelp = false;
+    cl->showhighscores = false;
 
     if (cl->showinventory) {
         cl->showinventory = false;
@@ -613,6 +614,7 @@ static void Cmd_PutAway_f(edict_t *ent)
     ent->client->showscores = false;
     ent->client->showhelp = false;
     ent->client->showinventory = false;
+    ent->client->showhighscores = false;
 }
 
 static int PlayerSort(void const *a, void const *b)
@@ -920,6 +922,8 @@ void ClientCommand(edict_t *ent)
         Cmd_PutAway_f(ent);
     else if (Q_stricmp(cmd, "wave") == 0)
         Cmd_Wave_f(ent);
+    else if (Q_stricmp(cmd, "highscores") == 0)
+        Cmd_HighScores_f(ent);
     else if (Q_stricmp(cmd, "handicap") == 0)
         Cmd_Handicap_f(ent);
     else if (Q_stricmp(cmd, "playerlist") == 0)

@@ -327,6 +327,8 @@ static void Use_Quad(edict_t *ent, const gitem_t *item)
     ent->client->pers.inventory[ITEM_INDEX(item)]--;
     ValidateSelectedItem(ent);
 
+    ent->client->resp.used_quad = true;     // no high score with sv_noobquad
+
     if (quad_drop_timeout_hack) {
         timeout = quad_drop_timeout_hack;
         quad_drop_timeout_hack = 0;

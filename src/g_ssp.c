@@ -690,6 +690,8 @@ void Cmd_Handicap_f(edict_t *ent)
     gi.bprintf(PRINT_MEDIUM, "%s sets handicap %d  (was %d)\n",
                ent->client->pers.netname, value, old);
     ent->client->resp.handicap = value;
+    if (value < 100)
+        ent->client->resp.used_handicap = true;    // no high score this map
 }
 
 /*

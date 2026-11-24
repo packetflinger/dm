@@ -154,6 +154,8 @@ void BeginIntermission(edict_t *targ)
 #ifdef SSP_DUMP_HIGHSCORES_TO_CLIENT_CONSOLES
     SSP_DumpHighScoreSummary();
 #endif
+
+    HighScores_BeginIntermission();
 }
 
 /*
@@ -280,6 +282,7 @@ void Cmd_Score_f(edict_t *ent)
 {
     ent->client->showinventory = false;
     ent->client->showhelp = false;
+    ent->client->showhighscores = false;
 
     if (!deathmatch->value && !coop->value)
         return;
@@ -353,6 +356,7 @@ void Cmd_Help_f(edict_t *ent)
 
     ent->client->showinventory = false;
     ent->client->showscores = false;
+    ent->client->showhighscores = false;
 
     if (ent->client->showhelp && (ent->client->pers.game_helpchanged == game.helpchanged)) {
         ent->client->showhelp = false;
@@ -483,12 +487,12 @@ void G_SetStats(edict_t *ent)
 
     if (deathmatch->value) {
         if (ent->client->pers.health <= 0 || level.intermission_framenum
-            || ent->client->showscores)
+            || ent->client->showscores || ent->client->showhighscores)
             ent->client->ps.stats[STAT_LAYOUTS] |= LAYOUTS_LAYOUT;
         if (ent->client->showinventory && ent->client->pers.health > 0)
             ent->client->ps.stats[STAT_LAYOUTS] |= LAYOUTS_INVENTORY;
     } else {
-        if (ent->client->showscores || ent->client->showhelp)
+        if (ent->client->showscores || ent->client->showhelp || ent->client->showhighscores)
             ent->client->ps.stats[STAT_LAYOUTS] |= LAYOUTS_LAYOUT;
         if (ent->client->showinventory && ent->client->pers.health > 0)
             ent->client->ps.stats[STAT_LAYOUTS] |= LAYOUTS_INVENTORY;
@@ -548,7 +552,7 @@ void G_SetSpectatorStats(edict_t *ent)
 
     // layouts are independant in spectator
     cl->ps.stats[STAT_LAYOUTS] = 0;
-    if (cl->pers.health <= 0 || level.intermission_framenum || cl->showscores)
+    if (cl->pers.health <= 0 || level.intermission_framenum || cl->showscores || cl->showhighscores)
         cl->ps.stats[STAT_LAYOUTS] |= LAYOUTS_LAYOUT;
     if (cl->showinventory && cl->pers.health > 0)
         cl->ps.stats[STAT_LAYOUTS] |= LAYOUTS_INVENTORY;

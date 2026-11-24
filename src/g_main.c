@@ -170,6 +170,7 @@ static void InitGame(void)
 
     // SSP/tastyspleen cvars
     SSP_InitCvars();
+    HighScores_InitCvars();
 
     // items
     InitItems();
@@ -509,6 +510,9 @@ static void G_RunFrame(void)
         ExitLevel();
         return;
     }
+
+    // scoreboard, then high scores, then the next map
+    HighScores_RunFrame();
 
     // see if it is time to end a deathmatch
     CheckDMRules();

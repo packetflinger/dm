@@ -847,6 +847,16 @@ void SSP_HandicapKillSound(edict_t *self, edict_t *attacker);
 void Cmd_Handicap_f(edict_t *ent);
 
 //
+// g_highscore.c
+//
+void HighScores_InitCvars(void);
+void HighScores_Load(const char *mapname);
+void HighScores_BeginIntermission(void);
+bool HighScores_IntermissionActive(void);
+void HighScores_RunFrame(void);
+void Cmd_HighScores_f(edict_t *ent);
+
+//
 // m_move.c
 //
 bool M_CheckBottom(edict_t *ent);
@@ -943,6 +953,8 @@ typedef struct {
     bool        gameLeader;         // noobquad: top scorer, can't hold quad
     int         handicap;           // damage percentage, 25-100 (0 = 100)
     int         noobquad_msg_framenum;  // don't repeat the noobquad message before this
+    bool        used_handicap;      // high scores: set a handicap this map
+    bool        used_quad;          // high scores: used a quad this map
 } client_respawn_t;
 
 // this structure is cleared on each PutClientInServer(),
@@ -960,6 +972,7 @@ struct gclient_s {
     bool        showscores;         // set layout stat
     bool        showinventory;      // set layout stat
     bool        showhelp;
+    bool        showhighscores;     // "highscores" layout is up
     bool        showhelpicon;
 
     int         ammo_index;

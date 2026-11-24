@@ -1569,8 +1569,9 @@ void ClientThink(edict_t *ent, usercmd_t *ucmd)
     if (level.intermission_framenum) {
         client->ps.pmove.pm_type = PM_FREEZE;
         // can exit intermission after five seconds
+        // (with high scores on, the intermission moves on by itself)
         if (level.framenum > level.intermission_framenum + 5.0f * BASE_FRAMERATE
-            && (ucmd->buttons & BUTTON_ANY))
+            && (ucmd->buttons & BUTTON_ANY) && !HighScores_IntermissionActive())
             level.exitintermission = true;
         return;
     }

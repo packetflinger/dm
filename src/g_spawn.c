@@ -653,6 +653,7 @@ void SpawnEntities(const char *mapname, const char *entities, const char *spawnp
     memset(g_edicts, 0, game.maxentities * sizeof(g_edicts[0]));
 
     Q_strlcpy(level.mapname, mapname, sizeof(level.mapname));
+    HighScores_Load(mapname);
     Q_strlcpy(game.spawnpoint, spawnpoint, sizeof(game.spawnpoint));
 
     // set client fields on player ents
