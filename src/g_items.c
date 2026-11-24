@@ -152,6 +152,9 @@ static bool Pickup_Powerup(edict_t *ent, edict_t *other)
 {
     int     quantity;
 
+    if (!SSP_CanPickupQuad(ent, other))
+        return false;
+
     quantity = other->client->pers.inventory[ITEM_INDEX(ent->item)];
     if ((skill->value == 1 && quantity >= 2) || (skill->value >= 2 && quantity >= 1))
         return false;
@@ -1014,10 +1017,15 @@ void SpawnItem(edict_t *ent, const gitem_t *item)
             }
         }
         if ((int)dmflags->value & DF_INFINITE_AMMO) {
-            if ((item->flags == IT_AMMO) || (strcmp(ent->classname, "weapon_bfg") == 0)) {
+            // the BFG is no longer removed here, allow_bfg controls it
+            if (item->flags == IT_AMMO) {
                 G_FreeEdict(ent);
                 return;
             }
+        }
+        if (!SSP_ItemAllowed(ent->classname)) {
+            G_FreeEdict(ent);
+            return;
         }
     }
 

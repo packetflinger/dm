@@ -197,6 +197,7 @@ static void ClientObituary(edict_t *self, edict_t *inflictor, edict_t *attacker)
     char        *message;
     char        *message2;
     int         ff;
+    bool        handicap_bonus_sound = false;
 
     if (coop->value && attacker->client)
         meansOfDeath |= MOD_FRIENDLY_FIRE;
@@ -270,6 +271,11 @@ static void ClientObituary(edict_t *self, edict_t *inflictor, edict_t *attacker)
             case MOD_BFG_BLAST:
                 message = "should have used a smaller gun";
                 break;
+#ifdef SSP_SPAWN_PROTECT_EXTREME_PREJUDICE
+            case MOD_FAILED_SPAWN_CAMP:
+                message = "tried to spawn camp and had a slight problem";
+                break;
+#endif
             default:
                 if (IsNeutral(self))
                     message = "killed itself";
@@ -284,12 +290,14 @@ static void ClientObituary(edict_t *self, edict_t *inflictor, edict_t *attacker)
             gi.bprintf(PRINT_MEDIUM, "%s %s.\n", self->client->pers.netname, message);
             if (deathmatch->value)
                 self->client->resp.score--;
+            SSP_ScoreChanged(self);     // suicides
             self->enemy = NULL;
             return;
         }
 
         self->enemy = attacker;
         if (attacker && attacker->client) {
+            handicap_bonus_sound = true;
             switch (mod) {
             case MOD_BLASTER:
                 message = "was blasted by";
@@ -358,6 +366,7 @@ static void ClientObituary(edict_t *self, edict_t *inflictor, edict_t *attacker)
             case MOD_TELEFRAG:
                 message = "tried to invade";
                 message2 = "'s personal space";
+                handicap_bonus_sound = false;
                 break;
             }
             if (message) {
@@ -367,6 +376,10 @@ static void ClientObituary(edict_t *self, edict_t *inflictor, edict_t *attacker)
                         attacker->client->resp.score--;
                     else
                         attacker->client->resp.score++;
+
+                    SSP_ScoreChanged(attacker);  // killed by client
+                    if (handicap_bonus_sound)
+                        SSP_HandicapKillSound(self, attacker);
                 }
                 return;
             }
@@ -376,6 +389,7 @@ static void ClientObituary(edict_t *self, edict_t *inflictor, edict_t *attacker)
     gi.bprintf(PRINT_MEDIUM, "%s died.\n", self->client->pers.netname);
     if (deathmatch->value)
         self->client->resp.score--;
+    SSP_ScoreChanged(self);     // killed by monster/world
 }
 
 void Touch_Item(edict_t *ent, edict_t *other, cplane_t *plane, csurface_t *surf);
@@ -488,7 +502,8 @@ void player_die(edict_t *self, edict_t *inflictor, edict_t *attacker, int damage
         LookAtKiller(self, inflictor, attacker);
         self->client->ps.pmove.pm_type = PM_DEAD;
         ClientObituary(self, inflictor, attacker);
-        TossClientWeapon(self);
+        if ((int)death_drop->value)
+            TossClientWeapon(self);
         if (deathmatch->value)
             Cmd_Help_f(self);       // show scores
 
@@ -562,25 +577,11 @@ but is called after each death and level change in deathmatch
 */
 static void InitClientPersistant(gclient_t *client)
 {
-    const gitem_t   *item;
-
     memset(&client->pers, 0, sizeof(client->pers));
 
-    item = FindItem("Blaster");
-    client->pers.selected_item = ITEM_INDEX(item);
-    client->pers.inventory[client->pers.selected_item] = 1;
-
-    client->pers.weapon = item;
-
-    client->pers.health         = 100;
-    client->pers.max_health     = 100;
-
-    client->pers.max_bullets    = 200;
-    client->pers.max_shells     = 100;
-    client->pers.max_rockets    = 50;
-    client->pers.max_grenades   = 50;
-    client->pers.max_cells      = 200;
-    client->pers.max_slugs      = 50;
+    // starting weapons, ammo, health and armor come from the
+    // weapon_have/weapon_initial/start_*/max_* cvars
+    SSP_InitClientPersistant(client);
 
     client->pers.connected = true;
 }
@@ -662,6 +663,9 @@ static float PlayersRangeFromSpot(edict_t *spot)
         if (player->health <= 0)
             continue;
 
+        if (player->client->resp.spectator) // %%SSP - ignore spectators
+            continue;
+
         VectorSubtract(spot->s.origin, player->s.origin, v);
         playerdistance = VectorLength(v);
 
@@ -680,6 +684,35 @@ go to a random point, but NOT the two points closest
 to other players
 ================
 */
+#ifdef SSP_ANTI_TELEFRAG_RANDOM_RESPAWN_POINT
+/*
+Picks a random spawn point, preferring ones that have no player within
+LIKELY_TELEFRAG_DIST. Falls back to any spawn point if every one is occupied.
+*/
+#define LIKELY_TELEFRAG_DIST    128
+#define MAX_SPAWN_POINTS        256
+static edict_t *SelectRandomDeathmatchSpawnPoint(void)
+{
+    edict_t *preferred_spots[MAX_SPAWN_POINTS];
+    edict_t *all_spots[MAX_SPAWN_POINTS];
+    int     preferred_count = 0;
+    int     all_count = 0;
+    edict_t *spot = NULL;
+
+    while ((spot = G_Find(spot, FOFS(classname), "info_player_deathmatch")) != NULL) {
+        if (PlayersRangeFromSpot(spot) > LIKELY_TELEFRAG_DIST && preferred_count < MAX_SPAWN_POINTS)
+            preferred_spots[preferred_count++] = spot;
+        if (all_count < MAX_SPAWN_POINTS)
+            all_spots[all_count++] = spot;
+    }
+
+    if (preferred_count > 0)
+        return preferred_spots[Q_rand_uniform(preferred_count)];
+    if (all_count > 0)
+        return all_spots[Q_rand_uniform(all_count)];
+    return NULL;
+}
+#else
 static edict_t *SelectRandomDeathmatchSpawnPoint(void)
 {
     edict_t *spot, *spot1, *spot2;
@@ -722,6 +755,7 @@ static edict_t *SelectRandomDeathmatchSpawnPoint(void)
 
     return spot;
 }
+#endif
 
 /*
 ================
@@ -999,10 +1033,17 @@ static void spectator_respawn(edict_t *ent)
             gi.unicast(ent, true);
             return;
         }
+
+#ifdef SSP_RESET_ENTERFRAME_LEAVING_SPEC
+        ent->client->resp.enterframe = level.framenum;
+#endif
     }
 
     // clear client on respawn
     ent->client->resp.score = ent->client->pers.score = 0;
+
+    // noobquad: a player who just (re)joined can't be the leader
+    ent->client->resp.gameLeader = false;
 
     ent->svflags &= ~SVF_NOCLIENT;
     PutClientInServer(ent);
@@ -1199,6 +1240,11 @@ static void PutClientInServer(edict_t *ent)
     if (!KillBox(ent)) {
         // could't spawn in?
     }
+
+#ifdef SSP_SPAWN_PROTECT
+    client->respawn_framenum = level.framenum;
+    SSP_BestowSpawnProtection(ent);
+#endif
 
     gi.linkentity(ent);
 
@@ -1654,8 +1700,21 @@ void ClientThink(edict_t *ent, usercmd_t *ucmd)
                 GetChaseTarget(ent);
 
         } else if (!client->weapon_thunk) {
+#ifdef SSP_SPAWN_PROTECT
+            // tune_spawn_interrupt: 0 = fire and stay protected,
+            // 1 = can't fire while protected, 2 = firing ends protection
+            int interrupt = SSP_IsSpawnProtected(ent) ? (int)tune_spawn_interrupt->value : 0;
+
+            if (interrupt == 2)
+                SSP_CancelSpawnProtection(ent);
+            if (interrupt != 1) {
+                client->weapon_thunk = true;
+                Think_Weapon(ent);
+            }
+#else
             client->weapon_thunk = true;
             Think_Weapon(ent);
+#endif
         }
     }
 
@@ -1706,9 +1765,12 @@ void ClientBeginServerFrame(edict_t *ent)
     }
 
     // run weapon animations if it hasn't been done by a ucmd_t
-    if (!client->weapon_thunk && !client->resp.spectator)
-        Think_Weapon(ent);
-    else
+    if (!client->weapon_thunk && !client->resp.spectator) {
+#ifdef SSP_SPAWN_PROTECT
+        if ((int)tune_spawn_interrupt->value != 1 || !SSP_IsSpawnProtected(ent))
+#endif
+            Think_Weapon(ent);
+    } else
         client->weapon_thunk = false;
 
     if (ent->deadflag) {

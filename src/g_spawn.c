@@ -370,7 +370,11 @@ void ED_CallSpawn(edict_t *ent)
         }
     }
 
-    gi.dprintf("%s doesn't have a spawn function\n", ent->classname);
+#ifdef SSP_TUNE_SPAWNS
+    // entities remapped to "null" are removed on purpose
+    if (Q_stricmp(ent->classname, "null"))
+#endif
+        gi.dprintf("%s doesn't have a spawn function\n", ent->classname);
     G_FreeEdict(ent);
 }
 
@@ -423,6 +427,10 @@ static bool ED_ParseField(const spawn_field_t *fields, const char *key, const ch
             // found it
             switch (f->type) {
             case F_LSTRING:
+#ifdef SSP_TUNE_SPAWNS
+                if (!Q_stricmp(key, "classname"))
+                    value = SSP_TuneSpawn(value);
+#endif
                 *(char **)(b + f->ofs) = ED_NewString(value);
                 break;
             case F_VECTOR:

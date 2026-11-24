@@ -153,7 +153,7 @@ static void SVCmd_AddIP_f(void)
     int     i;
 
     if (gi.argc() < 3) {
-        gi.cprintf(NULL, PRINT_HIGH, "Usage:  addip <ip-mask>\n");
+        gi.cprintf(NULL, PRINT_HIGH, "Usage:  sv addip <ip-mask>\n");
         return;
     }
 
@@ -168,7 +168,9 @@ static void SVCmd_AddIP_f(void)
         numipfilters++;
     }
 
-    if (!StringToFilter(gi.argv(2), &ipfilters[i]))
+    if (StringToFilter(gi.argv(2), &ipfilters[i]))
+        gi.cprintf(NULL, PRINT_HIGH, "Added.\n");
+    else
         ipfilters[i].compare = 0xffffffff;
 }
 

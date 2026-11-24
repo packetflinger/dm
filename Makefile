@@ -29,28 +29,28 @@ STRIP ?= strip
 RM ?= rm -f
 
 CFLAGS ?= -O2 -g
-CFLAGS += -std=gnu11 -D_GNU_SOURCE -Wall -fno-strict-aliasing -fvisibility=hidden -MMD
-CFLAGS += -I. -Isrc
+override CFLAGS += -std=gnu11 -D_GNU_SOURCE -Wall -fno-strict-aliasing -fvisibility=hidden -MMD
+override CFLAGS += -I. -Isrc
 # What q2pro's meson-generated config.h provides for the game library with
 # default options: protocol extensions are always on, the new API is opt-in.
-CFLAGS += -DUSE_PROTOCOL_EXTENSIONS=1
-CFLAGS += -DUSE_LITTLE_ENDIAN='(__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__)'
-CFLAGS += -DUSE_BIG_ENDIAN='(__BYTE_ORDER__ == __ORDER_BIG_ENDIAN__)'
+override CFLAGS += -DUSE_PROTOCOL_EXTENSIONS=1
+override CFLAGS += -DUSE_LITTLE_ENDIAN='(__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__)'
+override CFLAGS += -DUSE_BIG_ENDIAN='(__BYTE_ORDER__ == __ORDER_BIG_ENDIAN__)'
 LDFLAGS ?=
-LDFLAGS += -shared
+override LDFLAGS += -shared
 LIBS ?=
 
 ifdef DEBUG
-    CFLAGS += -O0 -DUSE_DEBUG=1
+    override CFLAGS += -O0 -DUSE_DEBUG=1
 endif
 
 ifdef NEW_GAME_API
-    CFLAGS += -DUSE_NEW_GAME_API=1
+    override CFLAGS += -DUSE_NEW_GAME_API=1
 endif
 
 ifndef NO_ZLIB
-    CFLAGS += -DUSE_ZLIB=1
-    LIBS += -lz
+    override CFLAGS += -DUSE_ZLIB=1
+    override LIBS += -lz
 endif
 
 ifdef CONFIG_WINDOWS
@@ -58,11 +58,14 @@ ifdef CONFIG_WINDOWS
     STRIP = i686-w64-mingw32-strip
     CPU := x86
     EXT := dll
-    LDFLAGS += -static-libgcc -Wl,--nxcompat,--dynamicbase
+    override LDFLAGS += -static-libgcc -Wl,--nxcompat,--dynamicbase
+else ifeq ($(shell uname -s),Darwin)
+    EXT := dylib
+    override CFLAGS += -fPIC
 else
     EXT := so
-    CFLAGS += -fPIC
-    LIBS += -lm
+    override CFLAGS += -fPIC
+    override LIBS += -lm
 endif
 
 SRCDIR := src

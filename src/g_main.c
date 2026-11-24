@@ -168,6 +168,9 @@ static void InitGame(void)
     // export our own features
     gi.cvar_forceset("g_features", va("%d", features));
 
+    // SSP/tastyspleen cvars
+    SSP_InitCvars();
+
     // items
     InitItems();
 

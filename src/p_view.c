@@ -689,6 +689,13 @@ static void G_SetClientEffects(edict_t *ent)
             ent->s.effects |= EF_QUAD;
     }
 
+#ifdef SSP_SPAWN_PROTECT
+    // yellow shell instead of the pent glow while spawn protected
+    if (SSP_IsSpawnProtected(ent)) {
+        ent->s.effects |= EF_COLOR_SHELL;
+        ent->s.renderfx |= (RF_SHELL_RED | RF_SHELL_GREEN);
+    } else
+#endif
     if (ent->client->invincible_framenum > level.framenum) {
         remaining = ent->client->invincible_framenum - level.framenum;
         if (remaining > 30 || (remaining & 4))

@@ -240,7 +240,8 @@ static void NoAmmoWeaponChange(edict_t *ent)
         ent->client->newweapon = FindItem("shotgun");
         return;
     }
-    ent->client->newweapon = FindItem("blaster");
+    if ((int)weapon_have->value & SSP_FLAG_BLASTER)
+        ent->client->newweapon = FindItem("blaster");
 }
 
 /*
@@ -475,7 +476,7 @@ static void weapon_grenade_fire(edict_t *ent, bool held)
     vec3_t  offset;
     vec3_t  forward, right;
     vec3_t  start;
-    int     damage = 125;
+    int     damage = (int)damage_grenade->value;
     float   timer;
     int     speed;
     float   radius;
@@ -615,7 +616,7 @@ static void weapon_grenadelauncher_fire(edict_t *ent)
     vec3_t  offset;
     vec3_t  forward, right;
     vec3_t  start;
-    int     damage = 120;
+    int     damage = (int)damage_grenadelauncher->value;
     float   radius;
 
     radius = damage + 40;
@@ -668,7 +669,7 @@ static void Weapon_RocketLauncher_Fire(edict_t *ent)
     float   damage_radius;
     int     radius_damage;
 
-    damage = 100 + (int)(random() * 20.0f);
+    damage = (int)damage_rocketlauncher->value + (int)(random() * 20.0f);
     radius_damage = 120;
     damage_radius = 120;
     if (is_quad) {
@@ -750,7 +751,7 @@ static void Weapon_Blaster_Fire(edict_t *ent)
     int     damage;
 
     if (deathmatch->value)
-        damage = 15;
+        damage = (int)damage_blaster->value;
     else
         damage = 10;
     Blaster_Fire(ent, vec3_origin, damage, false, EF_BLASTER);
@@ -794,7 +795,7 @@ static void Weapon_HyperBlaster_Fire(edict_t *ent)
             else
                 effect = 0;
             if (deathmatch->value)
-                damage = 15;
+                damage = (int)damage_hyperblaster->value;
             else
                 damage = 20;
             Blaster_Fire(ent, offset, damage, true, effect);
@@ -844,7 +845,7 @@ static void Machinegun_Fire(edict_t *ent)
     vec3_t      start;
     vec3_t      forward, right;
     vec3_t      angles;
-    int         damage = 8;
+    int         damage = (int)damage_machinegun->value;
     int         kick = 2;
     vec3_t      offset;
 
@@ -935,7 +936,7 @@ static void Chaingun_Fire(edict_t *ent)
     int         kick = 2;
 
     if (deathmatch->value)
-        damage = 6;
+        damage = (int)damage_chaingun->value;
     else
         damage = 8;
 
@@ -1045,7 +1046,7 @@ static void weapon_shotgun_fire(edict_t *ent)
     vec3_t      start;
     vec3_t      forward, right;
     vec3_t      offset;
-    int         damage = 4;
+    int         damage = (int)damage_shotgun->value;
     int         kick = 8;
 
     if (ent->client->ps.gunframe == 9) {
@@ -1098,7 +1099,7 @@ static void weapon_supershotgun_fire(edict_t *ent)
     vec3_t      forward, right;
     vec3_t      offset;
     vec3_t      v;
-    int         damage = 6;
+    int         damage = (int)damage_supershotgun->value;
     int         kick = 12;
 
     AngleVectors(ent->client->v_angle, forward, right, NULL);
@@ -1162,7 +1163,7 @@ static void weapon_railgun_fire(edict_t *ent)
 
     if (deathmatch->value) {
         // normal damage is too extreme in dm
-        damage = 100;
+        damage = (int)damage_railgun->value;
         kick = 200;
     } else {
         damage = 150;
@@ -1220,7 +1221,7 @@ static void weapon_bfg_fire(edict_t *ent)
     float   damage_radius = 1000;
 
     if (deathmatch->value)
-        damage = 200;
+        damage = (int)damage_bfg->value;
     else
         damage = 500;
 

@@ -150,6 +150,10 @@ void BeginIntermission(edict_t *targ)
             continue;
         MoveClientToIntermission(client);
     }
+
+#ifdef SSP_DUMP_HIGHSCORES_TO_CLIENT_CONSOLES
+    SSP_DumpHighScoreSummary();
+#endif
 }
 
 /*
@@ -234,6 +238,17 @@ void DeathmatchScoreboardMessage(edict_t *ent, edict_t *killer)
             break;
         strcpy(string + stringlength, entry);
         stringlength += j;
+
+        // %%quadz - show handicap in scoreboard
+        if (sv_handicap->value && cl->resp.handicap > 0 && cl->resp.handicap < 100) {
+            Q_snprintf(entry, sizeof(entry),
+                       "xv %i yv %i string2 %d ", x + 2, y + 22, cl->resp.handicap);
+            j = strlen(entry);
+            if (stringlength + j > 1024)
+                break;
+            strcpy(string + stringlength, entry);
+            stringlength += j;
+        }
     }
 
     gi.WriteByte(svc_layout);

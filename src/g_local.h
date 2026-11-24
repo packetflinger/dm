@@ -20,6 +20,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include "shared/shared.h"
 #include "shared/list.h"
 #include "shared/m_flash.h"
+#include "ssp_flags.h"
 
 // define GAME_INCLUDE so that game.h does not define the
 // short, server-visible gclient_t and edict_t structures,
@@ -486,6 +487,9 @@ extern  int sm_meat_index;
 #define MOD_TRIGGER_HURT    31
 #define MOD_HIT             32
 #define MOD_TARGET_BLASTER  33
+#ifdef SSP_SPAWN_PROTECT_EXTREME_PREJUDICE
+#define MOD_FAILED_SPAWN_CAMP   34
+#endif
 #define MOD_FRIENDLY_FIRE   BIT(31)
 
 extern  int meansOfDeath;
@@ -540,6 +544,51 @@ extern  cvar_t  *flood_waitdelay;
 extern  cvar_t  *sv_maplist;
 
 extern  cvar_t  *sv_features;
+
+//
+// g_ssp.c -- SSP/tastyspleen additions, see ssp_flags.h
+//
+#ifdef SSP_SPAWN_PROTECT
+extern  cvar_t  *tune_spawn_prot_time;
+extern  cvar_t  *tune_spawn_attack_unprot;
+extern  cvar_t  *tune_spawn_interrupt;
+#endif
+#ifdef SSP_SPAWN_PROTECT_EXTREME_PREJUDICE
+extern  cvar_t  *tune_spawn_prot_ratio;
+#endif
+
+// weapon_have / weapon_initial bits
+#define SSP_FLAG_BLASTER            BIT(0)
+#define SSP_FLAG_SHOTGUN            BIT(1)
+#define SSP_FLAG_SUPERSHOTGUN       BIT(2)
+#define SSP_FLAG_MACHINEGUN         BIT(3)
+#define SSP_FLAG_CHAINGUN           BIT(4)
+#define SSP_FLAG_GRENADELAUNCHER    BIT(5)
+#define SSP_FLAG_ROCKETLAUNCHER     BIT(6)
+#define SSP_FLAG_HYPERBLASTER       BIT(7)
+#define SSP_FLAG_RAILGUN            BIT(8)
+#define SSP_FLAG_BFG                BIT(9)
+#define SSP_FLAG_GRENADES           BIT(10)
+
+extern  cvar_t  *weapon_have;
+
+extern  cvar_t  *damage_blaster;
+extern  cvar_t  *damage_shotgun;
+extern  cvar_t  *damage_supershotgun;
+extern  cvar_t  *damage_machinegun;
+extern  cvar_t  *damage_chaingun;
+extern  cvar_t  *damage_grenade;
+extern  cvar_t  *damage_grenadelauncher;
+extern  cvar_t  *damage_rocketlauncher;
+extern  cvar_t  *damage_hyperblaster;
+extern  cvar_t  *damage_railgun;
+extern  cvar_t  *damage_bfg;
+
+extern  cvar_t  *death_drop;
+extern  cvar_t  *allow_drop;
+
+extern  cvar_t  *sv_noobquad;
+extern  cvar_t  *sv_handicap;
 
 #define world   (&g_edicts[0])
 
@@ -772,6 +821,32 @@ void DeathmatchScoreboardMessage(edict_t *client, edict_t *killer);
 void PlayerNoise(edict_t *who, vec3_t where, int type);
 
 //
+// g_ssp.c
+//
+void SSP_InitCvars(void);
+void SSP_InitClientPersistant(gclient_t *client);
+bool SSP_ItemAllowed(const char *classname);
+#ifdef SSP_SPAWN_PROTECT
+void SSP_BestowSpawnProtection(edict_t *ent);
+void SSP_CancelSpawnProtection(edict_t *ent);
+bool SSP_IsSpawnProtected(edict_t *ent);
+#endif
+#ifdef SSP_SPAWN_PROTECT_EXTREME_PREJUDICE
+bool SSP_IsExtremeSpawnProtected(edict_t *ent);
+#endif
+#ifdef SSP_TUNE_SPAWNS
+const char *SSP_TuneSpawn(const char *classname);
+#endif
+#ifdef SSP_DUMP_HIGHSCORES_TO_CLIENT_CONSOLES
+void SSP_DumpHighScoreSummary(void);
+#endif
+void SSP_ScoreChanged(edict_t *quad_holder);
+bool SSP_CanPickupQuad(edict_t *item_ent, edict_t *other);
+int SSP_HandicapDamage(edict_t *targ, edict_t *attacker, int damage, int mod);
+void SSP_HandicapKillSound(edict_t *self, edict_t *attacker);
+void Cmd_Handicap_f(edict_t *ent);
+
+//
 // m_move.c
 //
 bool M_CheckBottom(edict_t *ent);
@@ -864,6 +939,10 @@ typedef struct {
     vec3_t      cmd_angles;         // angles sent over in the last command
 
     bool        spectator;          // client is a spectator
+
+    bool        gameLeader;         // noobquad: top scorer, can't hold quad
+    int         handicap;           // damage percentage, 25-100 (0 = 100)
+    int         noobquad_msg_framenum;  // don't repeat the noobquad message before this
 } client_respawn_t;
 
 // this structure is cleared on each PutClientInServer(),

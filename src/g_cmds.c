@@ -391,6 +391,10 @@ static void Cmd_Drop_f(edict_t *ent)
         gi.cprintf(ent, PRINT_HIGH, "unknown item: %s\n", s);
         return;
     }
+    if (!(int)allow_drop->value) {
+        gi.cprintf(ent, PRINT_HIGH, "Item is not dropable.\n");
+        return;
+    }
     if (!it->drop || ((coop->value) && (it->flags & IT_STAY_COOP))) {
         gi.cprintf(ent, PRINT_HIGH, "Item is not dropable.\n");
         return;
@@ -571,6 +575,10 @@ static void Cmd_InvDrop_f(edict_t *ent)
     }
 
     it = &itemlist[ent->client->pers.selected_item];
+    if (!(int)allow_drop->value) {
+        gi.cprintf(ent, PRINT_HIGH, "Item is not dropable.\n");
+        return;
+    }
     if (!it->drop || ((coop->value) && (it->flags & IT_STAY_COOP))) {
         gi.cprintf(ent, PRINT_HIGH, "Item is not dropable.\n");
         return;
@@ -585,6 +593,8 @@ Cmd_Kill_f
 */
 static void Cmd_Kill_f(edict_t *ent)
 {
+    if (ent->client->resp.spectator)
+        return;  // %%SSP_NO_KILL_IN_SPEC
     if ((level.framenum - ent->client->respawn_framenum) < 5 * BASE_FRAMERATE)
         return;
     ent->flags &= ~FL_GODMODE;
@@ -910,6 +920,8 @@ void ClientCommand(edict_t *ent)
         Cmd_PutAway_f(ent);
     else if (Q_stricmp(cmd, "wave") == 0)
         Cmd_Wave_f(ent);
+    else if (Q_stricmp(cmd, "handicap") == 0)
+        Cmd_Handicap_f(ent);
     else if (Q_stricmp(cmd, "playerlist") == 0)
         Cmd_PlayerList_f(ent);
     else    // anything that doesn't match a command will be a chat

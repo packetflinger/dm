@@ -350,6 +350,33 @@ static bool CheckTeamDamage(edict_t *targ, edict_t *attacker)
     return false;
 }
 
+#ifdef SSP_SPAWN_PROTECT_EXTREME_PREJUDICE
+// You done gone hit yellow spawner with rail and got blowed up, Bubba!
+static void SSP_PunishSpawnCamper(edict_t *targ, edict_t *attacker)
+{
+    int i;
+
+    // unnnfffff !!
+    gi.sound(attacker, CHAN_BODY, gi.soundindex("chick/chkidle1.wav"), 1, ATTN_NORM, 0);
+    gi.sound(attacker, CHAN_WEAPON, gi.soundindex("makron/bfg_fire.wav"), 1, ATTN_NORM, 0);
+    gi.sound(attacker, CHAN_VOICE, gi.soundindex("insane/insane5.wav"), 1, ATTN_NORM, 0);
+
+    // want target to hear sound too
+    gi.sound(targ, CHAN_ITEM, gi.soundindex("chick/chkidle1.wav"), 1, ATTN_NORM, 0);
+
+    // need plenty of gibs
+    if (attacker->velocity[2] < 500)
+        attacker->velocity[2] = 500;
+    for (i = 0; i < 8; i++)
+        ThrowGib(attacker, "models/objects/gibs/sm_meat/tris.md2", 500, GIB_ORGANIC);
+
+    // toast !!
+    meansOfDeath = MOD_FAILED_SPAWN_CAMP;
+    attacker->health = -999;
+    Killed(attacker, attacker, attacker, 500, attacker->s.origin);
+}
+#endif
+
 void T_Damage(edict_t *targ, edict_t *inflictor, edict_t *attacker, const vec3_t dir, vec3_t point, const vec3_t normal, int damage, int knockback, int dflags, int mod)
 {
     gclient_t   *client;
@@ -381,6 +408,8 @@ void T_Damage(edict_t *targ, edict_t *inflictor, edict_t *attacker, const vec3_t
         }
     }
     meansOfDeath = mod;
+
+    damage = SSP_HandicapDamage(targ, attacker, damage, mod);
 
     client = targ->client;
 
@@ -420,6 +449,15 @@ void T_Damage(edict_t *targ, edict_t *inflictor, edict_t *attacker, const vec3_t
 
     take = damage;
     save = 0;
+
+#ifdef SSP_SPAWN_PROTECT_EXTREME_PREJUDICE
+    // railing a freshly spawned player blows up the attacker instead
+    if (mod == MOD_RAILGUN && SSP_IsExtremeSpawnProtected(targ)) {
+        if (client && targ != attacker && attacker->client)
+            SSP_PunishSpawnCamper(targ, attacker);
+        return;
+    }
+#endif
 
     // check for godmode
     if ((targ->flags & FL_GODMODE) && !(dflags & DAMAGE_NO_PROTECTION)) {
