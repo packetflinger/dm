@@ -69,19 +69,18 @@ static int HighScores_Max(void)
     return Q_clip(highscores_max->value, 1, MAX_HIGHSCORES);
 }
 
-// <basedir>/<game>/<highscores_dir>, with a trailing <file> if given
+// <game>/<highscores_dir>, with a trailing <file> if given
 static bool HighScores_Path(char *buf, size_t size, const char *file)
 {
-    cvar_t      *basedir = gi.cvar("basedir", "", 0);
     cvar_t      *gamedir = gi.cvar("game", "", 0);
-    const char  *base = *basedir->string ? basedir->string : ".";
     const char  *mod = *gamedir->string ? gamedir->string : GAMEVERSION;
     size_t      len;
 
-    if (file)
-        len = Q_snprintf(buf, size, "%s/%s/%s/%s", base, mod, highscores_dir->string, file);
-    else
-        len = Q_snprintf(buf, size, "%s/%s/%s", base, mod, highscores_dir->string);
+    if (file) {
+        len = Q_snprintf(buf, size, "%s/%s/%s", mod, highscores_dir->string, file);
+    } else {
+        len = Q_snprintf(buf, size, "%s/%s", mod, highscores_dir->string);
+    }
 
     if (len >= size) {
         gi.dprintf("High score path too long\n");
@@ -97,8 +96,9 @@ static void HighScores_FileName(char *buf, size_t size)
 
     Q_snprintf(buf, size, "%s.txt", hs.mapname);
     for (p = buf; *p; p++) {
-        if (!Q_isalnum(*p) && *p != '_' && *p != '-' && *p != '.')
+        if (!Q_isalnum(*p) && *p != '_' && *p != '-' && *p != '.') {
             *p = '_';
+        }
     }
 }
 
@@ -127,29 +127,35 @@ void HighScores_Load(const char *mapname)
     hs.new_index = -1;
     Q_strlcpy(hs.mapname, mapname, sizeof(hs.mapname));
 
-    if (!HighScores_Enabled())
+    if (!HighScores_Enabled()) {
         return;
+    }
 
     HighScores_FileName(file, sizeof(file));
-    if (!HighScores_Path(path, sizeof(path), file))
+    if (!HighScores_Path(path, sizeof(path), file)) {
         return;
+    }
 
     f = fopen(path, "r");
-    if (!f)
+    if (!f) {
         return;     // no high scores for this map yet
+    }
 
     max = HighScores_Max();
     while (hs.count < max && fgets(line, sizeof(line), f)) {
         ofs = 0;
-        if (sscanf(line, "%lld %d:%d.%d %d %n", &timestamp, &min, &sec, &msec, &fph, &ofs) < 5 || !ofs)
+        if (sscanf(line, "%lld %d:%d.%d %d %n", &timestamp, &min, &sec, &msec, &fph, &ofs) < 5 || !ofs) {
             continue;
-        if (min < 0 || sec < 0 || sec > 59 || msec < 0 || msec > 999)
+        }
+        if (min < 0 || sec < 0 || sec > 59 || msec < 0 || msec > 999) {
             continue;
+        }
 
         name = line + ofs;
         name[strcspn(name, "\r\n")] = 0;
-        if (!*name)
+        if (!*name) {
             continue;
+        }
 
         e = &hs.entries[hs.count++];
         e->timestamp = timestamp;
@@ -170,13 +176,15 @@ static void HighScores_Save(void)
     int         i;
 
     // create the directory if needed, failure shows up in fopen
-    if (!HighScores_Path(path, sizeof(path), NULL))
+    if (!HighScores_Path(path, sizeof(path), NULL)) {
         return;
+    }
     os_mkdir(path);
 
     HighScores_FileName(file, sizeof(file));
-    if (!HighScores_Path(path, sizeof(path), file))
+    if (!HighScores_Path(path, sizeof(path), file)) {
         return;
+    }
 
     f = fopen(path, "w");
     if (!f) {
@@ -206,13 +214,15 @@ static gclient_t *HighScores_FindWinner(void)
     bool        tied = false;
     int         i;
 
-    if (fraglimit->value <= 0)
+    if (fraglimit->value <= 0) {
         return NULL;
+    }
 
     for (i = 0; i < game.maxclients; i++) {
         cl = &game.clients[i];
-        if (!g_edicts[i + 1].inuse || cl->resp.spectator)
+        if (!g_edicts[i + 1].inuse || cl->resp.spectator) {
             continue;
+        }
         if (!best || cl->resp.score > best->resp.score) {
             best = cl;
             tied = false;
@@ -221,8 +231,9 @@ static gclient_t *HighScores_FindWinner(void)
         }
     }
 
-    if (!best || tied || best->resp.score < fraglimit->value)
+    if (!best || tied || best->resp.score < fraglimit->value) {
         return NULL;
+    }
 
     if (best->resp.used_handicap || (best->resp.handicap > 0 && best->resp.handicap < 100)) {
         gi.bprintf(PRINT_HIGH, "%s used a handicap and can't set a high score.\n", best->pers.netname);
@@ -254,36 +265,43 @@ void HighScores_BeginIntermission(void)
     hs.new_index = -1;
     hs.shown = false;
 
-    if (!HighScores_Enabled())
+    if (!HighScores_Enabled()) {
         return;
+    }
 
     winner = HighScores_FindWinner();
-    if (!winner)
+    if (!winner) {
         return;
+    }
 
     msec = (level.intermission_framenum - winner->resp.enterframe) * BASE_FRAMETIME;
-    if (msec <= 0)
+    if (msec <= 0) {
         return;
+    }
 
     max = HighScores_Max();
-    if (hs.count > max)
+    if (hs.count > max) {
         hs.count = max;     // highscores_max was lowered since the map loaded
+    }
 
     // find where it goes, after any entry with the same time
     for (i = 0; i < hs.count; i++) {
-        if (msec < hs.entries[i].msec)
+        if (msec < hs.entries[i].msec) {
             break;
+        }
     }
-    if (i >= max)
+    if (i >= max) {
         return;     // not fast enough
+    }
 
     entry.timestamp = time(NULL);
     entry.msec = msec;
     entry.fph = (int)(winner->resp.score * 3600000.0 / msec);
     Q_strlcpy(entry.name, winner->pers.netname, sizeof(entry.name));
 
-    if (hs.count < max)
+    if (hs.count < max) {
         hs.count++;
+    }
     memmove(&hs.entries[i + 1], &hs.entries[i], (hs.count - 1 - i) * sizeof(hs.entries[0]));
     hs.entries[i] = entry;
     hs.new_index = i;
@@ -317,8 +335,9 @@ static void HighScores_SendLayout(edict_t *ent, bool highlight, bool reliable)
                      "xv -16 yv 24 string2 \"High Scores: %s\" yv 40 string2 \"%s\" ",
                      hs.mapname, line);
 
-    if (!hs.count)
+    if (!hs.count) {
         len += Q_snprintf(string + len, sizeof(string) - len, "yv 56 string \"No high scores yet\" ");
+    }
 
     for (i = 0, e = hs.entries, y = 56; i < hs.count; i++, e++, y += 8) {
         // quotes would end the layout string early
@@ -330,16 +349,17 @@ static void HighScores_SendLayout(edict_t *ent, bool highlight, bool reliable)
 
         t = (time_t)e->timestamp;
         tm = localtime(&t);
-        if (!tm || !strftime(date, sizeof(date), "%Y-%m-%d", tm))
+        if (!tm || !strftime(date, sizeof(date), "%Y-%m-%d", tm)) {
             strcpy(date, "?");
-
+        }
         HighScores_FormatTime(timestr, sizeof(timestr), e->msec);
         Q_snprintf(line, sizeof(line), HS_ROW_FORMAT, va("%d", i + 1), name, timestr, va("%d", e->fph), date);
         Q_snprintf(entry, sizeof(entry), "yv %d %s \"%s\" ", y,
                    (highlight && i == hs.new_index) ? "string2" : "string", line);
 
-        if (len + strlen(entry) >= sizeof(string))
+        if (len + strlen(entry) >= sizeof(string)) {
             break;      // the rest won't fit in the layout
+        }
         strcpy(string + len, entry);
         len += strlen(entry);
     }
@@ -375,12 +395,14 @@ void HighScores_RunFrame(void)
     int     i, elapsed;
     bool    first;
 
-    if (!HighScores_IntermissionActive() || level.exitintermission)
+    if (!HighScores_IntermissionActive() || level.exitintermission) {
         return;
+    }
 
     elapsed = level.framenum - level.intermission_framenum;
-    if (elapsed < HS_SCOREBOARD_FRAMES)
+    if (elapsed < HS_SCOREBOARD_FRAMES) {
         return;
+    }
 
     if (elapsed >= HS_SCOREBOARD_FRAMES + HS_DISPLAY_FRAMES) {
         level.exitintermission = true;
@@ -389,14 +411,16 @@ void HighScores_RunFrame(void)
 
     // switch everyone over, then refresh every second for anyone who connects
     first = !hs.shown;
-    if (!first && (elapsed % BASE_FRAMERATE))
+    if (!first && (elapsed % BASE_FRAMERATE)) {
         return;
+    }
     hs.shown = true;
 
     for (i = 0; i < game.maxclients; i++) {
         ent = g_edicts + 1 + i;
-        if (ent->inuse)
+        if (ent->inuse) {
             HighScores_SendLayout(ent, true, first);
+        }
     }
 }
 
@@ -415,8 +439,9 @@ void Cmd_HighScores_f(edict_t *ent)
         gi.cprintf(ent, PRINT_HIGH, "High scores are disabled.\n");
         return;
     }
-    if (level.intermission_framenum)
+    if (level.intermission_framenum) {
         return;     // the intermission shows them itself
+    }
 
     if (cl->showhighscores) {
         cl->showhighscores = false;
