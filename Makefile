@@ -48,11 +48,6 @@ ifdef NEW_GAME_API
     override CFLAGS += -DUSE_NEW_GAME_API=1
 endif
 
-ifndef NO_ZLIB
-    override CFLAGS += -DUSE_ZLIB=1
-    override LIBS += -lz
-endif
-
 ifdef CONFIG_WINDOWS
     CC = i686-w64-mingw32-gcc
     STRIP = i686-w64-mingw32-strip
@@ -66,6 +61,19 @@ else
     EXT := so
     override CFLAGS += -fPIC
     override LIBS += -lm
+endif
+
+# MinGW has no zlib of its own, so Windows builds link the static copy bundled
+# in deps/<cpu>/zlib (see deps/<cpu>/versions). Other platforms use the
+# system's zlib.
+ifndef NO_ZLIB
+    override CFLAGS += -DUSE_ZLIB=1
+    ifdef CONFIG_WINDOWS
+        override CFLAGS += -Ideps/$(CPU)/zlib/include
+        override LIBS += deps/$(CPU)/zlib/lib/libz.a
+    else
+        override LIBS += -lz
+    endif
 endif
 
 SRCDIR := src
